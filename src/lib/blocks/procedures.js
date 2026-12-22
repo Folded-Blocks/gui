@@ -239,6 +239,22 @@ function syncCalls(workspace) {
 			}
 		}
 
+		// An argument reads from whichever definition it's inside, so take the name from there
+		for (const arg of workspace.getBlocksByType('procedure_arg', false)) {
+			const def = defs.get(arg.getRootBlock().id);
+			const part = def && getParts(def).filter(reports)[arg.index_];
+			if (!part || part.type === 'dropdown') continue;
+			const name = part.value || 'input';
+			const field = arg.getField('NAME');
+			if (!field || field.getValue() === name) continue;
+			Blockly.Events.disable(); // Keep this out of the undo history
+			try {
+				field.setValue(name);
+			} finally {
+				Blockly.Events.enable();
+			}
+		}
+
 		for (const ret of workspace.getBlocksByType('procedure_return', false)) {
 			if (ret.isInsertionMarker()) continue;
 			const text =
@@ -275,13 +291,12 @@ function flyoutItems(workspace) {
 		if (!inputs.length) continue;
 		items.push({ kind: 'label', text: name });
 		inputs.forEach((part, index) => {
+			const options = part.type === 'dropdown' ? optionsOf(part) : [];
 			items.push({
 				kind: 'block',
 				type: 'procedure_arg',
-				extraState: {
-					index,
-					options: part.type === 'dropdown' ? optionsOf(part) : []
-				}
+				extraState: { index, options },
+				fields: options.length ? {} : { NAME: part.value || 'input' }
 			});
 		});
 	}

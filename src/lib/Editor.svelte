@@ -1,19 +1,36 @@
 <script>
 	import '#lib/blocks/defs.js';
+	import '#lib/blocks/renderer.js';
 	import { theme } from '#lib/blocks/theme.js';
 	import { toolbox } from '#lib/blocks/toolbox.js';
-	import { registerContinuousToolbox } from '@blockly/continuous-toolbox';
+	import { ContinuousFlyout, registerContinuousToolbox } from '@blockly/continuous-toolbox';
 	import '@fontsource/adwaita-sans';
 	import * as Blockly from 'blockly';
 	import { onMount } from 'svelte';
 	import { setupProcedures } from './blocks/procedures.js';
 	import { fillEmptyInputs } from './blocks/shadows.js';
 
+	class FixedFlyout extends ContinuousFlyout {
+		getFlyoutScale() {
+			return 0.8;
+		}
+	}
+
 	let container;
 	let workspace;
 
 	export function getProgram() {
 		return Blockly.serialization.workspaces.save(workspace);
+	}
+
+	export function loadProgram(program) {
+		const previous = getProgram();
+		try {
+			Blockly.serialization.workspaces.load(program, workspace);
+		} catch (e) {
+			Blockly.serialization.workspaces.load(previous, workspace);
+			throw e;
+		}
 	}
 
 	export function getXml() {
@@ -25,9 +42,9 @@
 		workspace = Blockly.inject(container, {
 			toolbox,
 			theme,
-			renderer: 'zelos',
+			renderer: 'folded',
 			plugins: {
-				flyoutsVerticalToolbox: 'ContinuousFlyout',
+				flyoutsVerticalToolbox: FixedFlyout,
 				metricsManager: 'ContinuousMetrics',
 				toolbox: 'ContinuousToolbox'
 			},

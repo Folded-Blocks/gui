@@ -49,6 +49,37 @@
 		vm.stop();
 	}
 
+	let fileInput;
+
+	function save() {
+		const project = { version: 1, fps, workspace: editor.getProgram() };
+		const url = URL.createObjectURL(
+			new Blob([JSON.stringify(project)], { type: 'application/json' })
+		);
+		const link = document.createElement('a');
+		link.href = url;
+		link.download = 'project.json';
+		link.click();
+		setTimeout(() => URL.revokeObjectURL(url), 1000);
+	}
+
+	async function load() {
+		const file = fileInput.files[0];
+		fileInput.value = ''; // So the same file can be picked again
+		if (!file) return;
+		try {
+			const project = JSON.parse(await file.text());
+			if (project?.version !== 1 || !project.workspace) throw new Error('not a folded project');
+			if (editor.getProgram().blocks && !confirm('Replace the current project?')) return;
+			editor.loadProgram(project.workspace);
+			stop();
+			fps = project.fps;
+			setFps();
+		} catch (e) {
+			alert(`Could not load ${file.name}: ${e.message}`);
+		}
+	}
+
 	let debugOpen = $state(false);
 	let projectData = $state('');
 	let vmData = $state('');
@@ -80,6 +111,9 @@
 		<Stage bind:canvas />
 		<button onclick={start} class="button">Start</button>
 		<button onclick={stop} class="button">Stop</button>
+		<button onclick={save} class="button">Save</button>
+		<button onclick={() => fileInput.click()} class="button">Load</button>
+		<input bind:this={fileInput} type="file" accept=".json" onchange={load} hidden />
 		<label>
 			Framerate
 			<input type="number" min="1" step="1" bind:value={fps} onchange={setFps} />
