@@ -2,6 +2,8 @@
 
 pure aura
 
+You need rust, wasm-pack, nodejs and pnpm
+
 # Setup
 
 Install dependencies:
