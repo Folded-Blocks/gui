@@ -79,7 +79,7 @@ jobs:
       - name: Build app
         run: pnpm build
         env:
-          BASE_PATH: /folded
+          BASE_PATH: /${{ github.event.repository.name }}
 
       - name: Upload site
         if: github.ref == 'refs/heads/main'
