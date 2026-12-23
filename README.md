@@ -21,5 +21,5 @@ pnpm build:vm
 Start the dev server:
 
 ```
-pnpm dev!
+pnpm dev
 ```
