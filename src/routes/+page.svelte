@@ -1,4 +1,5 @@
 <script>
+	import { asset } from '$app/paths';
 	import Editor from '#lib/Editor.svelte';
 	import init, { Vm } from '#lib/pkg/folded_vm.js';
 	import Stage from '#lib/Stage.svelte';
@@ -22,7 +23,7 @@
 		vm = new Vm(canvas);
 		spriteId = vm.add_sprite();
 		fps = vm.fps();
-		vm.set_costume(spriteId, await loadImage('/john.svg'));
+		vm.set_costume(spriteId, await loadImage(asset('/john.svg')));
 		vm.draw();
 	});
 
