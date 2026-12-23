@@ -103,6 +103,12 @@ Blockly.common.defineBlocksWithJsonArray([
 		style: 'motion_blocks'
 	},
 	{
+		type: 'position_xy',
+		message0: 'position',
+		output: 'Array',
+		style: 'motion_blocks'
+	},
+	{
 		type: 'repeat',
 		message0: 'repeat %1 times',
 		args0: [{ type: 'input_value', name: 'TIMES', check: 'Number' }],

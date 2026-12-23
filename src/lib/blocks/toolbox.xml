@@ -54,6 +54,7 @@
             </value>
 		</block>
 		<block type="position"></block>
+		<block type="position_xy"></block>
 		<block type="arithmetic">
 			<mutation count="1"></mutation>
 			<value name="NUM0">
