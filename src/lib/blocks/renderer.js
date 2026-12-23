@@ -14,7 +14,7 @@ class ConstantProvider extends Blockly.zelos.ConstantProvider {
 		this.TICKET = {
 			...this.SQUARED,
 			type: TICKET,
-			10: () => 10,
+			width: () => 10,
 			pathDown: (height) => side(height, false, false),
 			pathUp: (height) => side(height, true, false),
 			pathRightDown: (height) => side(height, false, true),

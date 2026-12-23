@@ -100,13 +100,24 @@ Blockly.common.defineBlocksWithJsonArray([
 			}
 		],
 		output: 'Number',
-		style: 'motion_blocks'
+		style: 'uncategorized_blocks'
 	},
 	{
 		type: 'position_xy',
 		message0: 'position',
 		output: 'Array',
 		style: 'motion_blocks'
+	},
+	{
+		type: 'item_of',
+		message0: 'item %1 of %2',
+		args0: [
+			{ type: 'input_value', name: 'INDEX', check: 'Number' },
+			{ type: 'input_value', name: 'LIST', check: 'Array' }
+		],
+		inputsInline: true,
+		output: 'Number',
+		style: 'operator_blocks'
 	},
 	{
 		type: 'repeat',
@@ -226,7 +237,7 @@ Blockly.common.defineBlocksWithJsonArray([
 		message2: '%1',
 		args2: [{ type: 'input_value', name: 'NUM1', check: 'Number' }],
 		output: 'Number',
-		style: 'motion_blocks',
+		style: 'operator_blocks',
 		mutator: 'expandable'
 	},
 	{

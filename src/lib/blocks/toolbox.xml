@@ -53,8 +53,9 @@
                 </shadow>
             </value>
 		</block>
-		<block type="position"></block>
 		<block type="position_xy"></block>
+	</category>
+	<category name="Operators" colour="#f58c3c">
 		<block type="arithmetic">
 			<mutation count="1"></mutation>
 			<value name="NUM0">
@@ -67,6 +68,9 @@
                     <field name="NUM">0</field>
                 </shadow>
             </value>
+		</block>
+		<block type="item_of">
+			<value name="INDEX"><shadow type="shadow_num"><field name="NUM">1</field></shadow></value>
 		</block>
 	</category>
     <category name="Procedures" colour="#ff66de"></category>

@@ -8,11 +8,12 @@ const TYPES = [
 	['string', 'string'],
 	['number', 'number'],
 	['boolean', 'boolean'],
+	['array', 'array'],
 	['dropdown', 'dropdown'],
 	['statement', 'statement']
 ];
 
-const CHECKS = { string: 'String', number: 'Number', boolean: 'Boolean' };
+const CHECKS = { string: 'String', number: 'Number', boolean: 'Boolean', array: 'Array' };
 
 const optionsOf = (part) =>
 	(part.value ?? '')
@@ -29,14 +30,21 @@ export function getParts(def) {
 	}));
 }
 
-// A definition returns a value if a return block is inside it
-const hasReturn = (def) =>
-	def.getDescendants(false).some((b) => b.type === 'procedure_return' && !b.isInsertionMarker());
+function returnsOf(def) {
+	const returns = def
+		.getDescendants(false)
+		.filter((b) => b.type === 'procedure_return' && !b.isInsertionMarker());
+	const values = returns
+		.map((b) => b.getInputTargetBlock('VALUE'))
+		.filter((v) => !(v?.type === 'call' && v.proc_.id === def.id));
+	const arrays = values.every((v) => v?.outputConnection.getCheck()?.includes('Array'));
+	return values.length && arrays ? 'Array' : returns.length > 0;
+}
 
 const signature = (def) => ({
 	name: def.getFieldValue('NAME'),
 	parts: getParts(def),
-	returns: hasReturn(def)
+	returns: returnsOf(def)
 });
 
 Blockly.Extensions.registerMutator(
@@ -96,12 +104,18 @@ Blockly.Extensions.registerMutator(
 		loadExtraState(state) {
 			this.proc_.id = state.id;
 			this.values_ = state.values ?? {};
-			this.update_(state.name, state.parts ?? [], !!state.returns);
+			this.update_(state.name, state.parts ?? [], state.returns ?? false);
 		},
 
 		setShape_(returns) {
 			if (this.returns_ === returns) return;
+			const check = returns === 'Array' ? 'Array' : null;
+			const hadOutput = !!this.returns_;
 			this.returns_ = returns;
+			if (returns && hadOutput) {
+				this.outputConnection.setCheck(check);
+				return;
+			}
 
 			// Detach everything first
 			this.unplug(true);
@@ -110,7 +124,7 @@ Blockly.Extensions.registerMutator(
 			if (returns) {
 				this.setPreviousStatement(false);
 				this.setNextStatement(false);
-				this.setOutput(true);
+				this.setOutput(true, check);
 			} else {
 				this.setOutput(false);
 				this.setPreviousStatement(true);
@@ -184,11 +198,18 @@ Blockly.Extensions.registerMutator(
 	'procedure_arg',
 	{
 		saveExtraState() {
-			return { index: this.index_, options: this.options_ };
+			return { index: this.index_, options: this.options_, array: this.array_ };
 		},
 
 		loadExtraState(state) {
 			this.setArg_(state?.index ?? 0, state?.options ?? []);
+			this.setArray_(!!state?.array);
+		},
+
+		setArray_(array) {
+			if (this.array_ === array) return;
+			this.array_ = array;
+			this.outputConnection.setCheck(array ? 'Array' : 'Number');
 		},
 
 		setArg_(index, options) {
@@ -215,6 +236,7 @@ Blockly.Extensions.registerMutator(
 		this.setMutator(null);
 		this.index_ = 0;
 		this.options_ = [];
+		this.array_ = false;
 		this.setArg_(0, []);
 	}
 );
@@ -243,7 +265,9 @@ function syncCalls(workspace) {
 		for (const arg of workspace.getBlocksByType('procedure_arg', false)) {
 			const def = defs.get(arg.getRootBlock().id);
 			const part = def && getParts(def).filter(reports)[arg.index_];
-			if (!part || part.type === 'dropdown') continue;
+			if (!part) continue;
+			arg.setArray_(part.type === 'array');
+			if (part.type === 'dropdown') continue;
 			const name = part.value || 'input';
 			const field = arg.getField('NAME');
 			if (!field || field.getValue() === name) continue;
@@ -295,7 +319,7 @@ function flyoutItems(workspace) {
 			items.push({
 				kind: 'block',
 				type: 'procedure_arg',
-				extraState: { index, options },
+				extraState: { index, options, array: part.type === 'array' },
 				fields: options.length ? {} : { NAME: part.value || 'input' }
 			});
 		});

@@ -14,6 +14,10 @@
 		getFlyoutScale() {
 			return 0.8;
 		}
+
+		selectCategoryByScrollPosition(position) {
+			super.selectCategoryByScrollPosition(position + 1);
+		}
 	}
 
 	let container;
