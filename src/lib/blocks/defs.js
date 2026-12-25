@@ -3,9 +3,9 @@ import { registerFieldAngle } from '@blockly/field-angle';
 import * as Blockly from 'blockly';
 import RotateCcw from 'lucide-static/icons/rotate-ccw.svg?raw';
 import RotateCw from 'lucide-static/icons/rotate-cw.svg?raw';
-import './expandable.js';
+import { defineBlocks } from './expandable.js';
 import './fields.js';
-import './procedures.js';
+import { TYPES } from './procedures.js';
 // I could do import { RotateCcw, RotateCw } from 'lucide-static'; but build times get slow
 
 registerFieldAngle();
@@ -18,7 +18,7 @@ Blockly.Extensions.register('shadow_colour', function () {
 	};
 });
 
-Blockly.common.defineBlocksWithJsonArray([
+defineBlocks([
 	{
 		type: 'when_project',
 		message0: 'when project %1',
@@ -109,6 +109,21 @@ Blockly.common.defineBlocksWithJsonArray([
 		style: 'motion_blocks'
 	},
 	{
+		type: 'new_array',
+		message0: '%1',
+		args0: [{ type: 'field_label', name: 'LABEL', text: 'blank array' }],
+		message1: '%1',
+		args1: [
+			{ type: 'input_value', name: 'ITEM1', check: ['String', 'Number', 'Boolean', 'Array'] }
+		],
+		inputsInline: true,
+		output: 'Array',
+		style: 'operator_blocks',
+		expandable: {
+			onResize: (block, count) => block.setFieldValue(count ? 'new array' : 'blank array', 'LABEL')
+		}
+	},
+	{
 		type: 'item_of',
 		message0: 'item %1 of %2',
 		args0: [
@@ -116,7 +131,7 @@ Blockly.common.defineBlocksWithJsonArray([
 			{ type: 'input_value', name: 'LIST', check: 'Array' }
 		],
 		inputsInline: true,
-		output: 'Number',
+		output: null,
 		style: 'operator_blocks'
 	},
 	{
@@ -164,7 +179,7 @@ Blockly.common.defineBlocksWithJsonArray([
 		previousStatement: null,
 		nextStatement: null,
 		style: 'control_blocks',
-		mutator: 'expandable'
+		expandable: true
 	},
 	{
 		type: 'wait',
@@ -195,7 +210,7 @@ Blockly.common.defineBlocksWithJsonArray([
 	{
 		type: 'shadow_str',
 		message0: '%1',
-		args0: [{ type: 'field_input', name: 'TEXT', text: 'abc' }],
+		args0: [{ type: 'field_input', name: 'TEXT', text: 'a' }],
 		output: null,
 		extensions: ['shadow_colour'],
 		style: 'uncategorized_blocks'
@@ -238,16 +253,30 @@ Blockly.common.defineBlocksWithJsonArray([
 		args2: [{ type: 'input_value', name: 'NUM1', check: 'Number' }],
 		output: 'Number',
 		style: 'operator_blocks',
-		mutator: 'expandable'
+		expandable: true
 	},
 	{
 		type: 'procedure_define',
 		message0: 'define %1',
 		args0: [{ type: 'field_input', name: 'NAME', text: 'my block' }],
-		message1: '%1',
-		args1: [{ type: 'input_statement', name: 'BODY' }],
+		message1: 'argument %1 %2 %3',
+		args1: [
+			{ type: 'field_dropdown', name: 'TYPE1', options: TYPES },
+			{ type: 'field_input', name: 'VALUE1' },
+			{ type: 'input_dummy', name: 'PART1' }
+		],
+		message2: '%1',
+		args2: [{ type: 'input_statement', name: 'BODY' }],
 		style: 'procedure_blocks',
-		mutator: 'procedure_define'
+		expandable: {
+			key: 'part',
+			buttons: 'end',
+			optional: false,
+			onAdd(block, n) {
+				block.setFieldValue('number', 'TYPE' + n);
+				block.setFieldValue('arg' + n, 'VALUE' + n);
+			}
+		}
 	},
 	{
 		type: 'call',

@@ -20,7 +20,7 @@ const rows = (b) =>
 		return m;
 	}, {});
 
-const last = (b) => Math.max(0, ...Object.keys(rows(b)).map(Number));
+export const last = (b) => Math.max(0, ...Object.keys(rows(b)).map(Number));
 
 const optional = (b, s) => b.inputList.filter((i) => s.some((x) => x.name === i.name));
 
@@ -31,41 +31,19 @@ const trailing = (b) => {
 		: [];
 };
 
-const is = (f, C) => typeof C === 'function' && f instanceof C;
-const angle = () => Blockly.fieldRegistry.fromJson({ type: 'field_angle' })?.constructor;
+const fieldSpec = (f, json) => ({ name: f.name, json: json[f.name], text: f.getText() });
 
-const fieldSpec = (f) => {
-	const v = f.getValue();
-	const name = f.name;
-	if (is(f, Blockly.FieldDropdown))
-		return { kind: 'dropdown', name, options: f.getOptions(false), value: v };
-	if (is(f, angle())) return { kind: 'angle', name, value: v };
-	if (is(f, Blockly.FieldNumber)) return { kind: 'number', name, value: v };
-	if (is(f, Blockly.FieldTextInput)) return { kind: 'text', name, value: v };
-	return { kind: 'label', text: f.getText() };
-};
+const makeField = (s) =>
+	s.json ? Blockly.fieldRegistry.fromJson(s.json) : new Blockly.FieldLabel(s.text);
 
-const makeField = (s) => {
-	if (s.kind === 'dropdown') {
-		const f = new Blockly.FieldDropdown(s.options);
-		f.setValue(s.value);
-		return f;
-	}
-	if (s.kind === 'angle') {
-		const A = angle();
-		return new A(s.value);
-	}
-	if (s.kind === 'number') return new Blockly.FieldNumber(s.value);
-	if (s.kind === 'text') return new Blockly.FieldTextInput(s.value);
-	return new Blockly.FieldLabel(s.text);
-};
-
-const describe = (i) => ({
+const describe = (json) => (i) => ({
 	name: i.name,
 	type: i.type,
 	check: i.type === Blockly.inputs.inputTypes.VALUE ? i.connection.getCheck() : null,
 	label: label(i),
-	fields: i.fieldRow.filter((f) => !(f instanceof Blockly.FieldImage)).map(fieldSpec)
+	fields: i.fieldRow
+		.filter((f) => !(f instanceof Blockly.FieldImage))
+		.map((f) => fieldSpec(f, json))
 });
 
 const append = (b, s, n) => {
@@ -96,7 +74,7 @@ const addRow = (b, n, t) => t.forEach((s) => append(b, s, s.name.replace(/\d+$/,
 const removeRow = (b, n) => (rows(b)[n] ?? []).forEach((i) => remove(b, i));
 
 const order = (b, s) => {
-	const o = optional(b, s)[0];
+	const o = optional(b, s.trailing)[0];
 	if (o) {
 		Object.keys(rows(b))
 			.map(Number)
@@ -105,24 +83,34 @@ const order = (b, s) => {
 	}
 };
 
-function merge(b) {
+function merge(b, json) {
 	for (const i of [...b.inputList]) {
 		if (i.name || !i.fieldRow.length) continue;
 		const prev = b.inputList[b.inputList.indexOf(i) - 1];
 		if (!prev || prev.fieldRow.length) continue;
-		i.fieldRow.slice().forEach((f) => prev.appendField(makeField(fieldSpec(f)), f.name));
+		i.fieldRow.slice().forEach((f) => prev.appendField(makeField(fieldSpec(f, json)), f.name));
 		b.removeInput(i.name);
 	}
 }
 
 function setShape(b, count, on, s) {
 	let max = last(b);
-	while (max < count) addRow(b, ++max, s.template);
+	while (max < count) {
+		addRow(b, ++max, s.template);
+		if (!s.onAdd) continue;
+		Blockly.Events.disable();
+		try {
+			s.onAdd(b, max);
+		} finally {
+			Blockly.Events.enable();
+		}
+	}
 	while (max > count) removeRow(b, max--);
-	order(b, s.optional);
+	order(b, s);
 	if (on && !optional(b, s.optional).length) s.optional.forEach((x) => append(b, x, x.name));
 	else if (!on) optional(b, s.optional).forEach((i) => remove(b, i));
-	order(b, s.optional);
+	order(b, s);
+	s.onResize?.(b, count);
 }
 
 function mutate(b, d) {
@@ -132,14 +120,17 @@ function mutate(b, d) {
 	if (d > 0) on || !b.expandable_.optional.length ? (count += 1) : (on = true);
 	else if (on) on = false;
 	else if (count > 0) count -= 1;
+	const group = Blockly.Events.getGroup();
+	if (!group) Blockly.Events.setGroup(true);
 	setShape(b, count, on, b.expandable_);
 	const after = JSON.stringify(b.saveExtraState());
 	if (before !== after) {
 		Blockly.Events.fire(new Blockly.Events.BlockChange(b, 'mutation', null, before, after));
 	}
+	Blockly.Events.setGroup(group);
 }
 
-export function registerExpandable(name = 'expandable') {
+function registerExpandable(name, json, options) {
 	Blockly.Extensions.registerMutator(
 		name,
 		{
@@ -177,13 +168,17 @@ export function registerExpandable(name = 'expandable') {
 			}
 		},
 		function () {
-			merge(this);
+			merge(this, json);
 			const max = last(this);
-			const template = max > 0 ? rows(this)[max].map(describe) : [];
+			const template = max > 0 ? rows(this)[max].map(describe(json)) : [];
+			const after = trailing(this).map(describe(json));
 			this.expandable_ = {
+				...options,
 				template,
-				optional: trailing(this).map(describe),
+				trailing: after,
+				optional: options.optional === false ? [] : after,
 				key:
+					options.key ||
 					camel(template[0]?.label ?? '') ||
 					(template[0]?.name ?? '').replace(/\d+$/, '').toLowerCase()
 			};
@@ -191,16 +186,35 @@ export function registerExpandable(name = 'expandable') {
 			optional(this, this.expandable_.optional).forEach((i) => remove(this, i));
 			this.setMutator(null);
 			const row = this.inputList[0];
+			const at = options.buttons === 'end' ? row.fieldRow.length : 0;
 			row.insertFieldAt(
-				0,
+				at,
 				new Blockly.FieldImage(plusUrl, 18, 18, 'add branch', () => mutate(this, 1))
 			);
 			row.insertFieldAt(
-				1,
+				at + 1,
 				new Blockly.FieldImage(minusUrl, 18, 18, 'remove branch', () => mutate(this, -1))
 			);
 		}
 	);
 }
 
-registerExpandable();
+const fieldsOf = (def) =>
+	Object.fromEntries(
+		Object.keys(def)
+			.filter((k) => /^args\d+$/.test(k))
+			.flatMap((k) => def[k])
+			.filter((a) => a.name && a.type.startsWith('field_'))
+			.map((a) => [a.name, a])
+	);
+
+export function defineBlocks(defs) {
+	Blockly.common.defineBlocksWithJsonArray(
+		defs.map(({ expandable, ...def }) => {
+			if (!expandable) return def;
+			const mutator = 'expandable_' + def.type;
+			registerExpandable(mutator, fieldsOf(def), expandable === true ? {} : expandable);
+			return { ...def, mutator };
+		})
+	);
+}

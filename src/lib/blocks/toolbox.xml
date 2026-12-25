@@ -69,6 +69,10 @@
                 </shadow>
             </value>
 		</block>
+		<block type="new_array">
+			<mutation count="1"></mutation>
+			<value name="ITEM1"><shadow type="shadow_str"><field name="TEXT">poop</field></shadow></value>
+		</block>
 		<block type="item_of">
 			<value name="INDEX"><shadow type="shadow_num"><field name="NUM">1</field></shadow></value>
 		</block>

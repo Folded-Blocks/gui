@@ -31,7 +31,10 @@ class ConstantProvider extends Blockly.zelos.ConstantProvider {
 
 	shapeFor(connection) {
 		const checks = connection.getCheck() ?? connection.targetConnection?.getCheck();
-		return checks?.includes('Array') ? this.TICKET : super.shapeFor(connection);
+		if (checks?.includes('String')) return this.ROUNDED;
+		if (checks?.includes('Array')) return this.SQUARED;
+		if (checks?.includes('Object')) return this.TICKET;
+		return super.shapeFor(connection);
 	}
 }
 

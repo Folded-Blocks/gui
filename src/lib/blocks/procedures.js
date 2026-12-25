@@ -1,9 +1,7 @@
 import * as Blockly from 'blockly';
-import minusUrl from '../assets/minus.svg?url';
-import plusUrl from '../assets/plus.svg?url';
-import { FieldButton } from './fields.js';
+import { last } from './expandable.js';
 
-const TYPES = [
+export const TYPES = [
 	['label', 'label'],
 	['string', 'string'],
 	['number', 'number'],
@@ -14,6 +12,7 @@ const TYPES = [
 ];
 
 const CHECKS = { string: 'String', number: 'Number', boolean: 'Boolean', array: 'Array' };
+const OUTPUTS = { string: ['String', 'Number'], array: 'Array' };
 
 const optionsOf = (part) =>
 	(part.value ?? '')
@@ -24,7 +23,7 @@ const optionsOf = (part) =>
 const reports = (part) => part.type !== 'label' && part.type !== 'statement';
 
 export function getParts(def) {
-	return Array.from({ length: def.partCount_ }, (_, k) => ({
+	return Array.from({ length: last(def) }, (_, k) => ({
 		type: def.getFieldValue('TYPE' + (k + 1)),
 		value: def.getFieldValue('VALUE' + (k + 1))
 	}));
@@ -46,53 +45,6 @@ const signature = (def) => ({
 	parts: getParts(def),
 	returns: returnsOf(def)
 });
-
-Blockly.Extensions.registerMutator(
-	'procedure_define',
-	{
-		saveExtraState() {
-			return this.partCount_ ? { partCount: this.partCount_ } : null;
-		},
-
-		loadExtraState(state) {
-			this.setPartCount_(state?.partCount ?? 0);
-		},
-
-		setPartCount_(n) {
-			while (this.partCount_ < n) {
-				const i = ++this.partCount_;
-				const type = new Blockly.FieldDropdown(TYPES);
-				type.setValue('number');
-				this.appendDummyInput('PART' + i)
-					.appendField('argument')
-					.appendField(type, 'TYPE' + i)
-					.appendField(new Blockly.FieldTextInput('arg' + i), 'VALUE' + i);
-				this.moveInputBefore('PART' + i, 'BODY');
-			}
-			while (this.partCount_ > n) {
-				this.removeInput('PART' + this.partCount_);
-				this.partCount_--;
-			}
-		},
-
-		step_(delta) {
-			const before = JSON.stringify(this.saveExtraState());
-			this.setPartCount_(Math.max(0, this.partCount_ + delta));
-			const after = JSON.stringify(this.saveExtraState());
-			if (before !== after) {
-				Blockly.Events.fire(new Blockly.Events.BlockChange(this, 'mutation', null, before, after));
-			}
-		}
-	},
-
-	function () {
-		this.setMutator(null);
-		this.partCount_ = 0;
-		this.inputList[0]
-			.appendField(new FieldButton(plusUrl, () => this.step_(1)))
-			.appendField(new FieldButton(minusUrl, () => this.step_(-1)));
-	}
-);
 
 Blockly.Extensions.registerMutator(
 	'procedure_call',
@@ -198,18 +150,18 @@ Blockly.Extensions.registerMutator(
 	'procedure_arg',
 	{
 		saveExtraState() {
-			return { index: this.index_, options: this.options_, array: this.array_ };
+			return { index: this.index_, options: this.options_, type: this.argType_ };
 		},
 
 		loadExtraState(state) {
 			this.setArg_(state?.index ?? 0, state?.options ?? []);
-			this.setArray_(!!state?.array);
+			this.setType_(state?.type ?? (state?.array ? 'array' : 'number'));
 		},
 
-		setArray_(array) {
-			if (this.array_ === array) return;
-			this.array_ = array;
-			this.outputConnection.setCheck(array ? 'Array' : 'Number');
+		setType_(type) {
+			if (this.argType_ === type) return;
+			this.argType_ = type;
+			this.outputConnection.setCheck(OUTPUTS[type] ?? 'Number');
 		},
 
 		setArg_(index, options) {
@@ -236,7 +188,7 @@ Blockly.Extensions.registerMutator(
 		this.setMutator(null);
 		this.index_ = 0;
 		this.options_ = [];
-		this.array_ = false;
+		this.argType_ = 'number';
 		this.setArg_(0, []);
 	}
 );
@@ -266,7 +218,7 @@ function syncCalls(workspace) {
 			const def = defs.get(arg.getRootBlock().id);
 			const part = def && getParts(def).filter(reports)[arg.index_];
 			if (!part) continue;
-			arg.setArray_(part.type === 'array');
+			arg.setType_(part.type);
 			if (part.type === 'dropdown') continue;
 			const name = part.value || 'input';
 			const field = arg.getField('NAME');
@@ -319,7 +271,7 @@ function flyoutItems(workspace) {
 			items.push({
 				kind: 'block',
 				type: 'procedure_arg',
-				extraState: { index, options, array: part.type === 'array' },
+				extraState: { index, options, type: part.type },
 				fields: options.length ? {} : { NAME: part.value || 'input' }
 			});
 		});
