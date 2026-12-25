@@ -93,24 +93,34 @@ function merge(b, json) {
 	}
 }
 
+const quietly = (f) => {
+	Blockly.Events.disable();
+	try {
+		f();
+	} finally {
+		Blockly.Events.enable();
+	}
+};
+
+function setTitle(b, count, s) {
+	if (!s.empty) return;
+	const title = b.inputList[0].fieldRow.find((f) => f instanceof Blockly.FieldLabel);
+	s.title ??= title.getText();
+	quietly(() => title.setValue(count ? s.title : s.empty));
+}
+
 function setShape(b, count, on, s) {
 	let max = last(b);
 	while (max < count) {
 		addRow(b, ++max, s.template);
-		if (!s.onAdd) continue;
-		Blockly.Events.disable();
-		try {
-			s.onAdd(b, max);
-		} finally {
-			Blockly.Events.enable();
-		}
+		quietly(() => s.onAdd?.(b, max));
 	}
 	while (max > count) removeRow(b, max--);
 	order(b, s);
 	if (on && !optional(b, s.optional).length) s.optional.forEach((x) => append(b, x, x.name));
 	else if (!on) optional(b, s.optional).forEach((i) => remove(b, i));
 	order(b, s);
-	s.onResize?.(b, count);
+	setTitle(b, count, s);
 }
 
 function mutate(b, d) {
@@ -184,6 +194,7 @@ function registerExpandable(name, json, options) {
 			};
 			for (let i = max; i > 0; i -= 1) removeRow(this, i);
 			optional(this, this.expandable_.optional).forEach((i) => remove(this, i));
+			setTitle(this, 0, this.expandable_);
 			this.setMutator(null);
 			const row = this.inputList[0];
 			const at = options.buttons === 'end' ? row.fieldRow.length : 0;

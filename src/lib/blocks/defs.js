@@ -53,6 +53,24 @@ defineBlocks([
 		style: 'motion_blocks'
 	},
 	{
+		type: 'set_position',
+		message0: 'set %1 to %2',
+		args0: [
+			{
+				type: 'field_dropdown',
+				name: 'AXIS',
+				options: [
+					['x', 'X'],
+					['y', 'Y']
+				]
+			},
+			{ type: 'input_value', name: 'VALUE', check: 'Number' }
+		],
+		previousStatement: null,
+		nextStatement: null,
+		style: 'motion_blocks'
+	},
+	{
 		type: 'turn',
 		message0: 'turn %1 %2',
 		args0: [
@@ -110,8 +128,7 @@ defineBlocks([
 	},
 	{
 		type: 'new_array',
-		message0: '%1',
-		args0: [{ type: 'field_label', name: 'LABEL', text: 'blank array' }],
+		message0: 'new array',
 		message1: '%1',
 		args1: [
 			{ type: 'input_value', name: 'ITEM1', check: ['String', 'Number', 'Boolean', 'Array'] }
@@ -119,9 +136,7 @@ defineBlocks([
 		inputsInline: true,
 		output: 'Array',
 		style: 'operator_blocks',
-		expandable: {
-			onResize: (block, count) => block.setFieldValue(count ? 'new array' : 'blank array', 'LABEL')
-		}
+		expandable: { empty: 'blank array' }
 	},
 	{
 		type: 'item_of',
@@ -252,6 +267,47 @@ defineBlocks([
 		message2: '%1',
 		args2: [{ type: 'input_value', name: 'NUM1', check: 'Number' }],
 		output: 'Number',
+		style: 'operator_blocks',
+		expandable: true
+	},
+	{
+		type: 'logic',
+		message0: '%1 %2 %3',
+		args0: [
+			{ type: 'input_value', name: 'A', check: ['Boolean', 'Number'] },
+			{
+				type: 'field_dropdown',
+				name: 'OP',
+				options: [
+					['and', 'AND'],
+					['or', 'OR'],
+					['xor', 'XOR'],
+					['nand', 'NAND'],
+					['nor', 'NOR'],
+					['xnor', 'XNOR']
+				]
+			},
+			{ type: 'input_value', name: 'B', check: ['Boolean', 'Number'] }
+		],
+		inputsInline: true,
+		output: 'Boolean',
+		style: 'operator_blocks'
+	},
+	{
+		type: 'not',
+		message0: 'not %1',
+		args0: [{ type: 'input_value', name: 'VALUE', check: ['Boolean', 'Number'] }],
+		output: 'Boolean',
+		style: 'operator_blocks'
+	},
+	{
+		type: 'join',
+		message0: 'join %1',
+		args0: [{ type: 'input_value', name: 'TEXT0', check: ['String', 'Number', 'Boolean'] }],
+		message1: '%1',
+		args1: [{ type: 'input_value', name: 'TEXT1', check: ['String', 'Number', 'Boolean'] }],
+		inputsInline: true,
+		output: ['String', 'Number'],
 		style: 'operator_blocks',
 		expandable: true
 	},

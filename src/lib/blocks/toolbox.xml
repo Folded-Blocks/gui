@@ -46,6 +46,9 @@
 		<block type="change_y">
 			<value name="DY"><shadow type="shadow_num"><field name="NUM">10</field></shadow></value>
 		</block>
+		<block type="set_position">
+			<value name="VALUE"><shadow type="shadow_num"><field name="NUM">0</field></shadow></value>
+		</block>
 		<block type="turn">
 			<value name="DEGREES">
                 <shadow type="shadow_angle">
@@ -75,6 +78,18 @@
 		</block>
 		<block type="item_of">
 			<value name="INDEX"><shadow type="shadow_num"><field name="NUM">1</field></shadow></value>
+		</block>
+		<block type="logic">
+			<value name="A"><shadow type="shadow_bool"><field name="BOOL">FALSE</field></shadow></value>
+			<value name="B"><shadow type="shadow_bool"><field name="BOOL">FALSE</field></shadow></value>
+		</block>
+		<block type="not">
+			<value name="VALUE"><shadow type="shadow_bool"><field name="BOOL">FALSE</field></shadow></value>
+		</block>
+		<block type="join">
+			<mutation count="1"></mutation>
+			<value name="TEXT0"><shadow type="shadow_str"><field name="TEXT">hello </field></shadow></value>
+			<value name="TEXT1"><shadow type="shadow_str"><field name="TEXT">world</field></shadow></value>
 		</block>
 	</category>
     <category name="Procedures" colour="#ff66de"></category>
